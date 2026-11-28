@@ -1,0 +1,21 @@
+# Drains the WatKit automations queue every 5 minutes so Wait steps
+# resume on time and keyword/AI auto-replies fire while operators are
+# offline. Vercel Hobby crons are daily-granular, hence this pinger.
+name: Automations cron
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping automations cron
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "x-cron-secret: ${{ secrets.AUTOMATION_CRON_SECRET }}" \
+            https://watkit.vercel.app/api/automations/cron)
+          echo "cron response: $code"
+          test "$code" = "200"

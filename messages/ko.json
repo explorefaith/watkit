@@ -3147,6 +3147,31 @@
     "saveErr": "프로필 정보를 저장하지 못했습니다: {message}",
     "emailTaken": "이 이메일로 이미 계정이 있습니다. 로그인해 보세요.",
     "haveAccount": "이미 계정이 있나요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "signatureLabel": "WatKit에서 이 이름으로 표시돼요",
+    "suggestions": "또는 아래에서 골라보세요",
+    "optional": "선택 사항"
+  },
+  "SignupSide": {
+    "s1Caption": "팀이 볼 나의 프로필",
+    "s1NewHere": "새 멤버",
+    "s2Caption": "고객 채팅에서 보이는 모습",
+    "s3Caption": "프로필에 저장되는 작은 정보",
+    "s3Age": "{age}세",
+    "s4Caption": "인증 메일이 가는 길이에요",
+    "s4Subject": "이메일을 확인해 주세요",
+    "s5Caption": "입력하는 동안 강도가 올라가요",
+    "s5VaultTitle": "비밀번호 금고",
+    "s6Caption": "코드가 도착하는 순간",
+    "s6MailTitle": "WatKit 확인 메일",
+    "s7Caption": "하나의 수신함, 모든 대화",
+    "s7Connect": "WhatsApp 연결",
+    "s7Connected": "연결됨",
+    "s7Later": "나중에 설정에서 추가",
+    "s8Caption": "준비 완료!",
+    "s8Ready": "공유 수신함이 준비됐어요",
+    "s8TileInbox": "공유 수신함",
+    "s8TileContacts": "연락처",
+    "s8TilePipelines": "파이프라인"
   }
 }

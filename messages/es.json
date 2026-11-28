@@ -3147,6 +3147,31 @@
     "saveErr": "No pudimos guardar los datos de tu perfil: {message}",
     "emailTaken": "Ese email ya tiene una cuenta. Prueba a iniciar sesión.",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "signatureLabel": "En WatKit aparecerás como",
+    "suggestions": "O elige una de estas",
+    "optional": "Opcional"
+  },
+  "SignupSide": {
+    "s1Caption": "Tu perfil, tal como lo verá tu equipo",
+    "s1NewHere": "Nuevo por aquí",
+    "s2Caption": "Así te verán los clientes en el chat",
+    "s3Caption": "Detalles que quedan en tu perfil",
+    "s3Age": "{age} años",
+    "s4Caption": "Tu correo de verificación está en camino",
+    "s4Subject": "Confirma tu correo",
+    "s5Caption": "La seguridad aumenta mientras escribes",
+    "s5VaultTitle": "Bóveda de contraseñas",
+    "s6Caption": "Tu código, apenas llegue",
+    "s6MailTitle": "Confirmación de WatKit",
+    "s7Caption": "Una bandeja, todas las conversaciones",
+    "s7Connect": "Conectar WhatsApp",
+    "s7Connected": "Conectado",
+    "s7Later": "Añadir después en Ajustes",
+    "s8Caption": "¡Todo listo!",
+    "s8Ready": "Tu bandeja compartida está lista",
+    "s8TileInbox": "Bandeja compartida",
+    "s8TileContacts": "Contactos",
+    "s8TilePipelines": "Pipelines"
   }
 }

@@ -336,3 +336,73 @@ html[data-mode="dark"] .glass-strong {
   }
 }
 
+/* ============================================================
+ * SIGNUP MOTION — the eight-stage onboarding flow
+ * ============================================================ */
+
+/* Invalid submit — a short horizontal shake on the form card. */
+@keyframes wk-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+
+@utility animate-shake {
+  animation: wk-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* OTP digit lands in its box — a springy pop. */
+@keyframes wk-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@utility animate-pop {
+  animation: wk-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Verification wave — each box flashes the brand accent, staggered
+ * with a per-box --i index so the success sweeps left to right. */
+@keyframes wk-wave {
+  0% {
+    background-color: var(--card);
+    border-color: var(--input);
+  }
+  35% {
+    background-color: color-mix(in srgb, var(--primary) 20%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--primary) 8%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+}
+
+@utility otp-box-success {
+  animation: wk-wave 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* Slow ambient drift for the brand half's aurora washes — big
+ * blobs crawl over ~40s so the atmosphere feels alive without
+ * ever demanding attention. Transform-only, GPU-friendly. */
+@keyframes wk-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-2%, -1.5%, 0) scale(1.05); }
+}
+
+@utility animate-drift {
+  animation: wk-drift 40s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-pop,
+  .otp-box-success,
+  .animate-drift {
+    animation: none;
+  }
+}
+

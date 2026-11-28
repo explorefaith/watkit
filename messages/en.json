@@ -3147,6 +3147,31 @@
     "saveErr": "We couldn't save your profile details: {message}",
     "emailTaken": "That email already has an account. Try signing in instead.",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "signatureLabel": "On WatKit, you'll appear as",
+    "suggestions": "Or pick one of these",
+    "optional": "Optional"
+  },
+  "SignupSide": {
+    "s1Caption": "Your profile, as your team will see it",
+    "s1NewHere": "New here",
+    "s2Caption": "How customers will see you in chat",
+    "s3Caption": "Little details, kept on your profile",
+    "s3Age": "{age} years",
+    "s4Caption": "Your verification mail is on its way",
+    "s4Subject": "Confirm your email",
+    "s5Caption": "Strength builds as you type",
+    "s5VaultTitle": "Password vault",
+    "s6Caption": "Your code, the moment it lands",
+    "s6MailTitle": "WatKit confirmation",
+    "s7Caption": "One inbox, every conversation",
+    "s7Connect": "Connect WhatsApp",
+    "s7Connected": "Connected",
+    "s7Later": "Add later in Settings",
+    "s8Caption": "You're all set",
+    "s8Ready": "Your shared inbox is ready",
+    "s8TileInbox": "Shared inbox",
+    "s8TileContacts": "Contacts",
+    "s8TilePipelines": "Pipelines"
   }
 }

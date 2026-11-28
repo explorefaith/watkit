@@ -25,7 +25,13 @@ export async function GET(request: Request) {
   if (!expected) {
     return NextResponse.json({ error: 'cron not configured' }, { status: 503 })
   }
-  const supplied = request.headers.get('x-cron-secret') ?? ''
+  // Accept either the custom header (external pingers) or the
+  // `Authorization: Bearer` header (Vercel Cron injects it when the
+  // CRON_SECRET env var is set to the same secret).
+  const supplied =
+    request.headers.get('x-cron-secret') ??
+    request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ??
+    ''
   const suppliedBuf = Buffer.from(supplied)
   const expectedBuf = Buffer.from(expected)
   if (
