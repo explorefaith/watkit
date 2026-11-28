@@ -59,7 +59,7 @@ Found a vulnerability? Please follow [.github/SECURITY.md](.github/SECURITY.md) 
 
 ```bash
 # 1. Fork this repo, then clone your fork
-git clone https://github.com/<your-username>/watkit.git
+git clone https://github.com/explorefaith/watkit.git
 cd watkit
 
 # 2. Install dependencies
@@ -73,6 +73,7 @@ cp .env.local.example .env.local
 
 # 5. Start the dev server
 npm run dev
+
 ```
 
 Open [http://localhost:3000](http://localhost:3000). You will be redirected to `/login`.
