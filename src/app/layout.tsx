@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
-import { Inter } from "next/font/google";
+import { Archivo, Gelasio } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -15,9 +15,23 @@ import {
   THEME_IDS,
 } from "@/lib/themes";
 
-const inter = Inter({
-  variable: "--font-sans",
+// Two-voice typography ("ledger & chat"):
+//   - Archivo — the system voice. Styrene-flavored grotesque that
+//     carries nav, forms, tables, buttons. Chosen as the closest free
+//     relative of Anthropic Sans (which is proprietary and not
+//     distributable).
+//   - Gelasio — the human voice. Metric-compatible with Georgia, so
+//     headings render as Georgia wherever the OS ships it and fall
+//     back to a visually identical serif where it doesn't (Linux).
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+});
+
+const gelasio = Gelasio({
+  variable: "--font-gelasio",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,8 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "WatKit",
+    template: "%s — WatKit",
   },
   robots: {
     index: false,
@@ -48,7 +62,7 @@ const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: "#faf9f6",
   colorScheme: "dark light",
 };
 
@@ -97,7 +111,7 @@ export default async function RootLayout({
       lang={locale}
       data-theme={DEFAULT_THEME}
       data-mode={DEFAULT_MODE}
-      className={`${inter.variable} h-full antialiased`}
+      className={`${archivo.variable} ${gelasio.variable} h-full antialiased`}
       // The `theme-boot` script below rewrites `data-theme` and
       // `data-mode` on <html> from localStorage before React hydrates,
       // so for any non-default choice the client DOM intentionally

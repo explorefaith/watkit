@@ -20,16 +20,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { CheckCircle, KeyRound, Loader2, MailX } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { CheckCircle2, Loader2, MailX } from "lucide-react";
+import { PasswordInput } from "@/components/auth/password-input";
 
 type Status = "checking" | "ready" | "expired" | "done";
 
@@ -82,101 +76,81 @@ export default function ResetPasswordPage() {
 
   if (status === "checking") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <AuthShell>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
           {t("checking")}
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   if (status === "expired") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <Card className="w-full max-w-md border-border bg-card">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
-              <MailX className="h-6 w-6 text-amber-400" />
-            </div>
-            <CardTitle className="text-xl text-foreground">
-              {t("expiredTitle")}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t("expiredDesc")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Link href="/forgot-password">
-              <Button className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90">
-                {t("requestNewLink")}
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button
-                variant="outline"
-                className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                {t("backToSignIn")}
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthShell>
+        <div className="flex size-12 items-center justify-center rounded-xl bg-status-warning/10">
+          <MailX className="size-6 text-status-warning" />
+        </div>
+        <h1 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-foreground">
+          {t("expiredTitle")}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {t("expiredDesc")}
+        </p>
+        <div className="mt-8 flex flex-col gap-3">
+          <Link
+            href="/forgot-password"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+          >
+            {t("requestNewLink")}
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-input bg-card text-sm font-medium text-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {t("backToSignIn")}
+          </Link>
+        </div>
+      </AuthShell>
     );
   }
 
   if (status === "done") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <Card className="w-full max-w-md border-border bg-card">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-              <CheckCircle className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle className="text-xl text-foreground">
-              {t("successTitle")}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t("successDesc")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={() => {
-                // Full-page navigation, like /login: the middleware
-                // gating /dashboard must see the session cookies on a
-                // fresh top-level request, which a soft router.push
-                // can race (issue #365).
-                // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full reload so the auth cookies reach the middleware
-                window.location.href = "/dashboard";
-              }}
-            >
-              {t("continueToDashboard")}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthShell>
+        <div className="flex size-12 items-center justify-center rounded-xl bg-primary-soft">
+          <CheckCircle2 className="size-6 text-primary" />
+        </div>
+        <h1 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-foreground">
+          {t("successTitle")}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("successDesc")}</p>
+        <Button
+          className="mt-8 h-10 w-full bg-primary font-medium text-primary-foreground hover:bg-primary-hover"
+          onClick={() => {
+            // Full-page navigation, like /login: the middleware
+            // gating /dashboard must see the session cookies on a
+            // fresh top-level request, which a soft router.push
+            // can race (issue #365).
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full reload so the auth cookies reach the middleware
+            window.location.href = "/dashboard";
+          }}
+        >
+          {t("continueToDashboard")}
+        </Button>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md border-border bg-card">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            <KeyRound className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="text-xl text-foreground">{t("title")}</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            {t("desc")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <AuthShell>
+      <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        {t("title")}
+      </h1>
+      <p className="mt-3 text-base text-muted-foreground">{t("desc")}</p>
+      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
             {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                 {error}
               </div>
             )}
@@ -185,15 +159,13 @@ export default function ResetPasswordPage() {
               <Label htmlFor="password" className="text-muted-foreground">
                 {t("passwordLabel")}
               </Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="new-password"
                 placeholder={t("passwordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
               />
             </div>
 
@@ -201,28 +173,24 @@ export default function ResetPasswordPage() {
               <Label htmlFor="confirmPassword" className="text-muted-foreground">
                 {t("confirmPasswordLabel")}
               </Label>
-              <Input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 autoComplete="new-password"
                 placeholder={t("confirmPasswordPlaceholder")}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
               />
             </div>
 
-            <Button
-              type="submit"
-              disabled={saving}
-              className="mt-2 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saving ? t("saving") : t("submit")}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          <Button
+            type="submit"
+            disabled={saving}
+            className="mt-2 h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground transition-transform hover:bg-primary-hover hover:scale-[1.02] active:scale-[0.99] disabled:opacity-50"
+          >
+            {saving ? t("saving") : t("submit")}
+          </Button>
+        </form>
+    </AuthShell>
   );
 }

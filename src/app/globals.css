@@ -7,9 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  /* Archivo carries the UI (Styrene-flavored grotesque); Gelasio backs
+   * the serif voice and resolves to Georgia wherever the OS ships it. */
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-heading: var(--font-gelasio), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-gelasio), Georgia, "Times New Roman", serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -62,171 +65,178 @@
 }
 
 /* ============================================================
- * THEMING — two orthogonal dimensions
+ * THEMING — "ledger & chat" identity
+ *
+ * Two orthogonal dimensions, unchanged in shape:
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
- *      `document.documentElement.dataset.mode`. Defaults to dark.
- *   2. ACCENT (violet / …)    → the primary color only. Selected
+ *      `document.documentElement.dataset.mode`. Light is the default;
+ *      warm paper neutrals replace the old cool-blue ones.
+ *   2. ACCENT (emerald / …)   → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
  * The two compose: any accent works in either mode. Neutral
  * tokens (background / card / border / muted / sidebar surfaces /
- * neutral charts / radius) live in the MODE blocks below; accent
- * tokens (--primary*, --ring, --chart-1, --sidebar-primary*,
- * --sidebar-ring) live in the ACCENT blocks. They set disjoint
- * variables, so cascade order between them doesn't matter.
+ * radius) live in the MODE blocks below; accent tokens (--primary*,
+ * --ring, --chart-1, --sidebar-primary*, --sidebar-ring) live in the
+ * ACCENT blocks. They set disjoint variables, so cascade order
+ * between them doesn't matter.
  *
- * `:root` carries the dark-mode + violet defaults so a visitor
- * renders correctly before JS runs; the boot script in
- * layout.tsx replays the saved mode + accent before first paint.
+ * Neutrals are warm (hue ~80): ink on paper, not blue-slate. Dark
+ * mode is a warm dim room, not a blue-purple basement.
  *
  * The three `--primary-*` extras (hover / soft / soft-2) feed
  * hovered primary buttons and tinted-primary surfaces (sidebar
  * active pill, validation badges).
  *
- * Token shapes come straight from the design handoff at
- * project/Color Themes.html — change one, change the other.
+ * Voice rules that ride on these tokens:
+ *   - `font-heading` (serif: Georgia / Gelasio) is the HUMAN voice —
+ *     wordmark, page titles, headline numbers, alert titles.
+ *   - `font-sans` (Archivo) is the SYSTEM voice — nav, forms, tables.
  * ============================================================ */
 
 /* ---- MODE: neutral surfaces ---- */
 
 :root,
-html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+html[data-mode="light"] {
+  --background: oklch(0.982 0.004 84);        /* paper — near-white warm */
+  --foreground: oklch(0.235 0.008 75);        /* ink */
+  --card: oklch(1 0 0);                       /* pure white surfaces */
+  --card-2: oklch(0.975 0.005 84);
+  --card-foreground: oklch(0.235 0.008 75);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.235 0.008 75);
+  --secondary: oklch(0.958 0.006 84);
+  --secondary-foreground: oklch(0.28 0.008 75);
+  --muted: oklch(0.955 0.006 84);
+  --muted-foreground: oklch(0.475 0.012 78);  /* moss */
+  --accent: oklch(0.95 0.007 84);
+  --accent-foreground: oklch(0.28 0.008 75);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.912 0.007 82);            /* warm hairline */
+  --input: oklch(0.9 0.008 82);
+  --chart-2: oklch(0.62 0.08 78);
+  --chart-3: oklch(0.72 0.06 82);
+  --chart-4: oklch(0.8 0.045 84);
+  --chart-5: oklch(0.88 0.03 84);
   --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #e05252;
+  --sidebar: oklch(0.972 0.005 84);
+  --sidebar-foreground: oklch(0.235 0.008 75);
+  --sidebar-accent: oklch(0.945 0.007 84);
+  --sidebar-accent-foreground: oklch(0.28 0.008 75);
+  --sidebar-border: oklch(0.905 0.007 82);
+  --status-good: #1f7a34;
+  --status-warning: #9a6c00;
+  --status-serious: #c05621;
+  --status-critical: #b42318;
 }
 
-html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
+html[data-mode="dark"] {
+  --background: oklch(0.175 0.007 75);        /* warm dim ground */
+  --foreground: oklch(0.955 0.005 84);
+  --card: oklch(0.215 0.008 75);
+  --card-2: oklch(0.245 0.008 75);
+  --card-foreground: oklch(0.955 0.005 84);
+  --popover: oklch(0.22 0.008 75);
+  --popover-foreground: oklch(0.955 0.005 84);
+  --secondary: oklch(0.265 0.008 75);
+  --secondary-foreground: oklch(0.955 0.005 84);
+  --muted: oklch(0.265 0.008 75);
+  --muted-foreground: oklch(0.68 0.01 80);
+  --accent: oklch(0.275 0.008 75);
+  --accent-foreground: oklch(0.955 0.005 84);
+  --destructive: oklch(0.62 0.19 25);
+  --border: oklch(0.315 0.008 78);
+  --input: oklch(0.315 0.008 78);
+  --chart-2: oklch(0.58 0.06 80);
+  --chart-3: oklch(0.48 0.05 80);
+  --chart-4: oklch(0.4 0.04 80);
+  --chart-5: oklch(0.33 0.03 80);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+  --sidebar: oklch(0.195 0.007 75);
+  --sidebar-foreground: oklch(0.955 0.005 84);
+  --sidebar-accent: oklch(0.27 0.008 75);
+  --sidebar-accent-foreground: oklch(0.955 0.005 84);
+  --sidebar-border: oklch(0.305 0.008 78);
+  --status-good: #3d9a50;
+  --status-warning: #d9a520;
+  --status-serious: #e28146;
+  --status-critical: #e15d5d;
 }
 
 /* ---- ACCENT: primary color ---- */
+/* Default accent is emerald (pine green) — WhatsApp-adjacent without
+ * copying the brand green. Values are deep and dry, never neon. */
 
 :root,
-html[data-theme="violet"] {
-  --primary: oklch(0.526 0.247 293);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.6 0.22 293);
-  --primary-soft: oklch(0.526 0.247 293 / 0.12);
-  --primary-soft-2: oklch(0.526 0.247 293 / 0.2);
-  --ring: oklch(0.526 0.247 293);
-  --chart-1: oklch(0.526 0.247 293);
-  --sidebar-primary: oklch(0.526 0.247 293);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.526 0.247 293);
+html[data-theme="emerald"] {
+  --primary: oklch(0.52 0.115 160);           /* pine */
+  --primary-foreground: oklch(0.985 0.003 84);
+  --primary-hover: oklch(0.45 0.115 160);
+  --primary-soft: oklch(0.52 0.115 160 / 0.1);
+  --primary-soft-2: oklch(0.52 0.115 160 / 0.18);
+  --ring: oklch(0.52 0.115 160);
+  --chart-1: oklch(0.52 0.115 160);
+  --chart-2: oklch(0.66 0.1 145);
+  --sidebar-primary: oklch(0.52 0.115 160);
+  --sidebar-primary-foreground: oklch(0.985 0.003 84);
+  --sidebar-ring: oklch(0.52 0.115 160);
 }
 
-html[data-theme="emerald"] {
-  --primary: oklch(0.62 0.16 162);
-  --primary-foreground: oklch(0.16 0.02 162);
-  --primary-hover: oklch(0.68 0.15 162);
-  --primary-soft: oklch(0.62 0.16 162 / 0.12);
-  --primary-soft-2: oklch(0.62 0.16 162 / 0.22);
-  --ring: oklch(0.62 0.16 162);
-  --chart-1: oklch(0.62 0.16 162);
-  --chart-2: oklch(0.7 0.14 195);
-  --sidebar-primary: oklch(0.62 0.16 162);
-  --sidebar-primary-foreground: oklch(0.16 0.02 162);
-  --sidebar-ring: oklch(0.62 0.16 162);
+html[data-theme="violet"] {
+  --primary: oklch(0.48 0.15 305);            /* plum — dustier than the old violet */
+  --primary-foreground: oklch(0.985 0.003 84);
+  --primary-hover: oklch(0.55 0.14 305);
+  --primary-soft: oklch(0.48 0.15 305 / 0.1);
+  --primary-soft-2: oklch(0.48 0.15 305 / 0.18);
+  --ring: oklch(0.48 0.15 305);
+  --chart-1: oklch(0.48 0.15 305);
+  --chart-2: oklch(0.62 0.12 335);
+  --sidebar-primary: oklch(0.48 0.15 305);
+  --sidebar-primary-foreground: oklch(0.985 0.003 84);
+  --sidebar-ring: oklch(0.48 0.15 305);
 }
 
 html[data-theme="cobalt"] {
-  --primary: oklch(0.585 0.2 254);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.66 0.18 254);
-  --primary-soft: oklch(0.585 0.2 254 / 0.12);
-  --primary-soft-2: oklch(0.585 0.2 254 / 0.22);
-  --ring: oklch(0.585 0.2 254);
-  --chart-1: oklch(0.585 0.2 254);
-  --chart-2: oklch(0.7 0.15 220);
-  --sidebar-primary: oklch(0.585 0.2 254);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.585 0.2 254);
+  --primary: oklch(0.5 0.13 250);             /* slate blue */
+  --primary-foreground: oklch(0.985 0.003 84);
+  --primary-hover: oklch(0.44 0.13 250);
+  --primary-soft: oklch(0.5 0.13 250 / 0.1);
+  --primary-soft-2: oklch(0.5 0.13 250 / 0.18);
+  --ring: oklch(0.5 0.13 250);
+  --chart-1: oklch(0.5 0.13 250);
+  --chart-2: oklch(0.64 0.11 220);
+  --sidebar-primary: oklch(0.5 0.13 250);
+  --sidebar-primary-foreground: oklch(0.985 0.003 84);
+  --sidebar-ring: oklch(0.5 0.13 250);
 }
 
 html[data-theme="amber"] {
-  --primary: oklch(0.745 0.16 65);
-  --primary-foreground: oklch(0.18 0.03 65);
-  --primary-hover: oklch(0.8 0.15 65);
-  --primary-soft: oklch(0.745 0.16 65 / 0.12);
-  --primary-soft-2: oklch(0.745 0.16 65 / 0.22);
-  --ring: oklch(0.745 0.16 65);
-  --chart-1: oklch(0.745 0.16 65);
-  --chart-2: oklch(0.7 0.15 35);
-  --sidebar-primary: oklch(0.745 0.16 65);
-  --sidebar-primary-foreground: oklch(0.18 0.03 65);
-  --sidebar-ring: oklch(0.745 0.16 65);
+  --primary: oklch(0.66 0.125 68);            /* ochre — warm but not neon */
+  --primary-foreground: oklch(0.2 0.03 68);
+  --primary-hover: oklch(0.6 0.125 68);
+  --primary-soft: oklch(0.66 0.125 68 / 0.12);
+  --primary-soft-2: oklch(0.66 0.125 68 / 0.2);
+  --ring: oklch(0.66 0.125 68);
+  --chart-1: oklch(0.66 0.125 68);
+  --chart-2: oklch(0.6 0.1 45);
+  --sidebar-primary: oklch(0.66 0.125 68);
+  --sidebar-primary-foreground: oklch(0.2 0.03 68);
+  --sidebar-ring: oklch(0.66 0.125 68);
 }
 
 html[data-theme="rose"] {
-  --primary: oklch(0.645 0.22 16);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.71 0.2 16);
-  --primary-soft: oklch(0.645 0.22 16 / 0.12);
-  --primary-soft-2: oklch(0.645 0.22 16 / 0.22);
-  --ring: oklch(0.645 0.22 16);
-  --chart-1: oklch(0.645 0.22 16);
-  --chart-2: oklch(0.7 0.18 340);
-  --sidebar-primary: oklch(0.645 0.22 16);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.645 0.22 16);
+  --primary: oklch(0.55 0.15 20);             /* clay rose */
+  --primary-foreground: oklch(0.985 0.003 84);
+  --primary-hover: oklch(0.48 0.15 20);
+  --primary-soft: oklch(0.55 0.15 20 / 0.1);
+  --primary-soft-2: oklch(0.55 0.15 20 / 0.18);
+  --ring: oklch(0.55 0.15 20);
+  --chart-1: oklch(0.55 0.15 20);
+  --chart-2: oklch(0.66 0.12 350);
+  --sidebar-primary: oklch(0.55 0.15 20);
+  --sidebar-primary-foreground: oklch(0.985 0.003 84);
+  --sidebar-ring: oklch(0.55 0.15 20);
 }
 
 @layer base {
@@ -242,4 +252,87 @@ html[data-theme="rose"] {
   html {
     @apply font-sans;
   }
+  /* The serif voice is reserved for deliberate human moments:
+   * wordmark, page titles, headline numbers. Components opt in with
+   * font-heading / font-serif; nothing below forces it globally. */
 }
+
+/* ============================================================
+ * LIQUID GLASS — translucent surfaces with backdrop blur, a
+ * specular top edge and a soft drop shadow. Used by the landing
+ * navbar/panels and the auth brand card. Composes with both modes:
+ * the tint comes from the live --card / --border tokens, so glass
+ * tracks light/dark and the accent theme automatically.
+ * ============================================================ */
+
+@utility glass {
+  background: color-mix(in srgb, var(--card) 68%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent),
+    0 12px 40px -12px oklch(0.2 0.02 80 / 0.18);
+}
+
+@utility glass-strong {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
+    0 24px 60px -16px oklch(0.2 0.02 80 / 0.22);
+}
+
+html[data-mode="dark"] .glass,
+html[data-mode="dark"] .glass-strong {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent),
+    0 12px 40px -12px oklch(0 0 0 / 0.5);
+}
+
+/* Glowing gradient icon chip — the landing feature tiles. Painted
+ * from the live accent so it follows the theme picker. */
+@utility icon-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  color: var(--primary-foreground);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--primary) 72%, #ffffff) 0%,
+      var(--primary) 55%,
+      color-mix(in srgb, var(--primary) 82%, #000000) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 50%, transparent),
+    inset 0 -2px 4px color-mix(in srgb, var(--primary) 70%, #000000 / 30%),
+    0 10px 26px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+/* Gentle float for the hero's glass chat card. One orchestrated
+ * moment, disabled for reduced-motion users. */
+@keyframes wk-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@utility animate-float {
+  animation: wk-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float {
+    animation: none;
+  }
+}
+
