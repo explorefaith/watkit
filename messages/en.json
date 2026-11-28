@@ -3111,7 +3111,7 @@
     "errPwShort": "Password must be at least 6 characters.",
     "errPwMatch": "Passwords don't match.",
     "st6Title": "Check your email",
-    "st6Desc": "Enter the 6-digit code we sent to {email}.",
+    "st6Desc": "Enter the code we sent to {email}.",
     "otpLabel": "Verification code",
     "otpCreating": "Creating your account…",
     "otpResend": "Resend code",

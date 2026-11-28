@@ -3111,7 +3111,7 @@
     "errPwShort": "A senha precisa de pelo menos 6 caracteres.",
     "errPwMatch": "As senhas não coincidem.",
     "st6Title": "Confira seu email",
-    "st6Desc": "Digite o código de 6 dígitos que enviamos para {email}.",
+    "st6Desc": "Digite o código que enviamos para {email}.",
     "otpLabel": "Código de verificação",
     "otpCreating": "Criando sua conta…",
     "otpResend": "Reenviar código",

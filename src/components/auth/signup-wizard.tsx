@@ -177,8 +177,12 @@ export function SignupWizard({
   const [data, setData] = useState<WizardData>(INITIAL);
   const [error, setError] = useState<string | null>(null);
 
-  // Stage 6 (OTP) state
-  const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
+  // Stage 6 (OTP) state. Supabase's email OTP length is a server-side
+  // policy (6 digits historically, 8 digits on newer projects) and is
+  // not exposed in the dashboard — so the boxes adapt to whatever the
+  // emailed code looks like (paste-driven, capped at 8).
+  const [otp, setOtp] = useState<string[]>(Array(8).fill(""));
+  const [otpCount, setOtpCount] = useState(8);
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [accountCreated, setAccountCreated] = useState(false);
@@ -220,7 +224,7 @@ export function SignupWizard({
         if (data.password !== data.confirmPassword) return t("errPwMatch");
         return null;
       case 5:
-        if (otp.join("").length < 6) return t("errRequired");
+        if (otp.join("").length < otpCount) return t("errRequired");
         return null;
       case 6: {
         const digits = data.whatsapp.replace(/\D/g, "");
@@ -231,11 +235,12 @@ export function SignupWizard({
       default:
         return null;
     }
-  }, [stage, data, otp, t]);
+  }, [stage, data, otp, otpCount, t]);
 
   // Clear entered OTP digits whenever the stage mounts fresh.
   useEffect(() => {
-    if (stage === 5) setOtp(Array(6).fill(""));
+    if (stage === 5) setOtp(Array(otpCount).fill(""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when entering the stage
   }, [stage]);
 
   const fullName = `${data.firstName} ${data.lastName}`.trim();
@@ -420,14 +425,23 @@ export function SignupWizard({
       setOtp((prev) => prev.map((v, idx) => (idx === i ? "" : v)));
       return;
     }
+    // A full code pasted at once sets the box count to its length —
+    // Supabase projects differ (6 digits historically, 8 now), so the
+    // boxes grow or shrink to match whatever arrived, within 6–8.
+    if (digits.length >= 6) {
+      setOtpCount(Math.max(6, Math.min(8, digits.length)));
+    }
+    if (i + digits.length > otpCount && otpCount < 8) {
+      setOtpCount(Math.min(8, i + digits.length));
+    }
     setOtp((prev) => {
-      const next = [...prev];
-      for (let d = 0; d < digits.length && i + d < 6; d += 1) {
+      const next = [...prev, ...Array(Math.max(0, i + digits.length - prev.length)).fill("")];
+      for (let d = 0; d < digits.length && i + d < next.length; d += 1) {
         next[i + d] = digits[d];
       }
       return next;
     });
-    const target = Math.min(i + digits.length, 5);
+    const target = Math.min(i + digits.length - 1, 7);
     otpRefs.current[target]?.focus();
   };
 
@@ -439,7 +453,7 @@ export function SignupWizard({
       otpRefs.current[i - 1]?.focus();
     } else if (e.key === "ArrowLeft" && i > 0) {
       otpRefs.current[i - 1]?.focus();
-    } else if (e.key === "ArrowRight" && i < 5) {
+    } else if (e.key === "ArrowRight" && i < otpCount - 1) {
       otpRefs.current[i + 1]?.focus();
     }
   };
@@ -727,19 +741,19 @@ export function SignupWizard({
               <span className="font-medium text-foreground">{data.email}</span>
             </p>
             <div className="flex gap-2" role="group" aria-label={t("otpLabel")}>
-              {otp.map((digit, i) => (
+              {Array.from({ length: Math.max(otpCount, otp.length) }).map((_, i) => (
                 <input
                   key={i}
                   ref={(el) => {
                     otpRefs.current[i] = el;
                   }}
-                  value={digit}
+                  value={otp[i] ?? ""}
                   onChange={(e) => onOtpChange(i, e.target.value)}
                   onKeyDown={(e) => onOtpKeyDown(i, e)}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   aria-label={`${t("otpLabel")} ${i + 1}`}
-                  maxLength={6}
+                  maxLength={8}
                   className="h-13 w-full min-w-0 rounded-xl border border-input bg-card text-center text-lg font-semibold text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                 />
               ))}
