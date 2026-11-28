@@ -6,7 +6,8 @@
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ecf8e?logo=supabase)](https://supabase.com)
 
-**[Live site](https://watkit.vercel.app)** · **[Docs](docs/)** · **[Report a bug](../../issues)**
+## Try Without Hosting
+**[https://watkit.vercel.app](https://watkit.vercel.app)**
 
 <!-- Add a screenshot or demo GIF here, e.g.:
 ![WatKit dashboard](docs/images/dashboard.png)
