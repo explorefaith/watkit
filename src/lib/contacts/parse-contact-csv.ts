@@ -1,7 +1,13 @@
 /**
  * CSV parsing for the contacts import modal. Shared + unit-tested so
  * tag-column handling stays aligned with phone/name/email/company.
+ *
+ * Parsing runs in the Rust core (`rust/watkit-core`) when wasm is
+ * available — a large file no longer spends time on the JS heap — and
+ * falls back to the TypeScript implementation below otherwise.
  */
+
+import { parseContactCsvRust } from '@/lib/rust/watkit-core'
 
 export interface ParsedContactRow {
   phone: string;
@@ -47,6 +53,9 @@ export interface ParseContactCsvResult {
 }
 
 export function parseContactCsv(text: string): ParseContactCsvResult {
+  const fast = parseContactCsvRust(text)
+  if (fast) return fast
+
   const lines = text.trim().split(/\r?\n/);
   if (lines.length < 2) {
     return {

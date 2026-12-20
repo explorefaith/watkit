@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dedupePhonesRust } from "@/lib/rust/watkit-core";
 import {
   normalizePhone,
   parseInternationalPhone,
@@ -101,6 +102,18 @@ export function isUniqueViolation(error: unknown): boolean {
 export function dedupeByPhone<T extends { phone: string }>(
   rows: T[],
 ): { unique: T[]; duplicates: number; invalid: number } {
+  // Rust handles the normalize-and-compare loop for big imports; it
+  // returns indices so the caller's row objects are passed through
+  // untouched. Falls back to the loop below when wasm is not ready.
+  const fast = dedupePhonesRust(rows.map((row) => row.phone));
+  if (fast) {
+    return {
+      unique: fast.keep.map((index) => rows[index]),
+      duplicates: fast.duplicates,
+      invalid: fast.invalid,
+    };
+  }
+
   const seen = new Set<string>();
   const unique: T[] = [];
   let duplicates = 0;
