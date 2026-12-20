@@ -714,3 +714,152 @@ export interface QuickReply {
   created_at: string;
   updated_at: string;
 }
+
+// ============================================================
+// Business management (migration 063)
+// ============================================================
+
+export interface Product {
+  id: string;
+  user_id: string;
+  account_id: string;
+  name: string;
+  sku: string | null;
+  description: string | null;
+  price: number;
+  currency: string;
+  image_url: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type OrderStatus =
+  | 'draft'
+  | 'confirmed'
+  | 'processing'
+  | 'delivered'
+  | 'cancelled';
+
+export interface OrderItem {
+  id?: string;
+  order_id?: string;
+  product_id: string | null;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  line_total?: number;
+  created_at?: string;
+}
+
+export interface Order {
+  id: string;
+  user_id: string;
+  account_id: string;
+  contact_id: string | null;
+  order_number: string;
+  status: OrderStatus;
+  currency: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  notes: string | null;
+  expected_delivery: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: OrderItem[];
+}
+
+export type InvoiceKind = 'invoice' | 'quotation';
+
+export type InvoiceStatus =
+  | 'draft'
+  | 'sent'
+  | 'partial'
+  | 'paid'
+  | 'cancelled';
+
+export interface InvoiceItem {
+  id?: string;
+  invoice_id?: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total?: number;
+  created_at?: string;
+}
+
+export interface Invoice {
+  id: string;
+  user_id: string;
+  account_id: string;
+  contact_id: string | null;
+  order_id: string | null;
+  kind: InvoiceKind;
+  invoice_number: string;
+  status: InvoiceStatus;
+  currency: string;
+  subtotal: number;
+  tax: number;
+  total: number;
+  amount_paid: number;
+  due_date: string | null;
+  issued_at: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: InvoiceItem[];
+}
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskStatus = 'open' | 'done' | 'cancelled';
+
+export interface Task {
+  id: string;
+  user_id: string;
+  account_id: string;
+  title: string;
+  notes: string | null;
+  contact_id: string | null;
+  assigned_to: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  due_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AppointmentStatus =
+  | 'scheduled'
+  | 'completed'
+  | 'cancelled'
+  | 'no_show';
+
+export interface Appointment {
+  id: string;
+  user_id: string;
+  account_id: string;
+  contact_id: string | null;
+  title: string;
+  notes: string | null;
+  location: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  status: AppointmentStatus;
+  assigned_to: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  account_id: string;
+  user_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  summary: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
