@@ -214,6 +214,8 @@ describe('POST /api/whatsapp/send — contact_id template path', () => {
 
     expect(res.status).toBe(200)
     expect(json.success).toBe(true)
+    expect(json.conversation_id).toBe('conv-new')
+    expect(json.message_id).toBe('msg-1')
     expect(json.whatsapp_message_id).toBe('wamid-1')
 
     // A conversation was created for this contact.
@@ -253,6 +255,7 @@ describe('POST /api/whatsapp/send — contact_id template path', () => {
 
     const res = await postContactTemplate()
     expect(res.status).toBe(200)
+    expect((await res.json()).conversation_id).toBe('conv-existing')
 
     expect(conversationInserts).toHaveLength(0)
     expect(messageInserts[0]).toMatchObject({ conversation_id: 'conv-existing' })

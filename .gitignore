@@ -45,3 +45,6 @@ next-env.d.ts
 
 # supabase
 supabase/.temp/
+
+# WhatsApp Web (whatsapp-web.js) session data
+.wwebjs_auth/

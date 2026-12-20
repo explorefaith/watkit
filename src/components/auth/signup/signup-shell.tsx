@@ -27,7 +27,7 @@ import { DUR, EASE, SHIFT, STAGE_ACCENTS } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 import { WatKitLogo } from "@/components/brand/logo";
 import { ModeToggle } from "@/components/layout/mode-toggle";
-import { SidePanel, type SideProps } from "@/components/auth/signup/side-panels";
+import { SideScene, type SideProps } from "@/components/auth/signup/side-panels";
 import { ShakeBox } from "@/components/auth/signup/stage-forms";
 
 const TOTAL_STAGES = STAGE_ACCENTS.length;
@@ -132,25 +132,78 @@ export function SignupShell({
   const MobileIcon = MOBILE_ICONS[stage] ?? CircleCheck;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background lg:grid lg:grid-cols-[1fr_1.1fr]">
-      {/* ------------------------------------------------ form half */}
-      <div className="relative flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:min-h-0 lg:px-14">
-        {/* One restrained decoration — soft accent wash in the corner. */}
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      {/* ------------------------------ full-screen brand scene (lg+) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 hidden lg:block"
+        style={{ background: accent.tint }}
+      >
+        {/* Ambient layers — drifting aurora, grain, vignette. */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-24 size-96 rounded-full opacity-70"
+          className="animate-drift pointer-events-none absolute -left-24 -top-44 size-[620px] rounded-full opacity-80"
           style={{
             background:
               "radial-gradient(closest-side, var(--primary-soft-2), transparent)",
+            filter: "blur(22px)",
+          }}
+        />
+        <div
+          className="animate-drift pointer-events-none absolute -right-32 -bottom-56 size-[560px] rounded-full opacity-80"
+          style={{
+            background:
+              "radial-gradient(closest-side, var(--primary-soft-2), transparent)",
+            filter: "blur(20px)",
+            animationDelay: "-14s",
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-[0.05] mix-blend-overlay"
+          style={{ backgroundImage: GRAIN, backgroundSize: "180px 180px" }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(115% 115% at 58% 46%, transparent 62%, color-mix(in srgb, var(--primary) 12%, transparent) 100%)",
           }}
         />
 
+        {/* The stage's own world — crossfades with a parallax lean. */}
+        <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <motion.div
+            key={stage}
+            custom={direction}
+            variants={sideV}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            className="absolute inset-0"
+          >
+            <SideScene stage={stage} {...side} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Paper scrim — keeps the form readable over the scene, fading
+          out at the seam so the scene feels full-bleed. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 hidden w-[45%] lg:block"
+        style={{
+          background:
+            "linear-gradient(to right, color-mix(in srgb, var(--background) 92%, transparent) 0%, color-mix(in srgb, var(--background) 88%, transparent) 72%, color-mix(in srgb, var(--background) 0%, transparent) 100%)",
+        }}
+      />
+
+      {/* ------------------------------------------------ form column */}
+      <div className="relative z-10 flex min-h-screen w-full flex-col px-6 py-8 sm:px-10 lg:w-[45%] lg:min-h-0 lg:px-14">
         <div className="relative flex h-12 items-center justify-between">
           <WatKitLogo markSize={30} />
           <ModeToggle className="size-10 rounded-full border border-border bg-card shadow-sm" />
         </div>
 
-        {/* Mobile: the brand half collapses into this accent strip. */}
+        {/* Mobile: the scene collapses into this accent strip. */}
         <div className="relative mt-5 lg:hidden">
           <AnimatePresence mode="wait" custom={direction} initial={false}>
             <motion.div
@@ -166,8 +219,8 @@ export function SignupShell({
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card shadow-sm">
                 <MobileIcon className="size-4.5 text-primary" />
               </span>
-              <p className="text-sm text-muted-foreground">
-                {sideT(`s${stage + 1}Caption`)}
+              <p className="text-sm font-medium text-foreground">
+                {sideT(`s${stage + 1}Head`)}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -242,61 +295,6 @@ export function SignupShell({
             {nav}
           </div>
         </div>
-      </div>
-
-      {/* --------------------------------------------- brand half */}
-      <div
-        className="relative hidden flex-col items-center justify-center overflow-hidden border-t border-border px-6 py-14 lg:flex lg:min-h-screen lg:border-l lg:border-t-0 lg:p-12"
-        style={{ background: accent.tint }}
-      >
-        {/* Ambient layers — drifting aurora, grain, vignette. */}
-        <div
-          aria-hidden="true"
-          className="animate-drift pointer-events-none absolute -right-44 -top-44 size-[560px] rounded-full opacity-90"
-          style={{
-            background:
-              "radial-gradient(closest-side, var(--primary-soft-2), transparent)",
-            filter: "blur(18px)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="animate-drift pointer-events-none absolute -bottom-56 -left-28 size-[460px] rounded-full opacity-80"
-          style={{
-            background:
-              "radial-gradient(closest-side, var(--primary-soft-2), transparent)",
-            filter: "blur(22px)",
-            animationDelay: "-14s",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-[0.05] mix-blend-overlay"
-          style={{ backgroundImage: GRAIN, backgroundSize: "180px 180px" }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(115% 115% at 50% 46%, transparent 62%, color-mix(in srgb, var(--primary) 12%, transparent) 100%)",
-          }}
-        />
-
-        {/* The stage's own world — crossfades with a parallax lean. */}
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
-          <motion.div
-            key={stage}
-            custom={direction}
-            variants={sideV}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            className="relative z-10 flex w-full justify-center"
-          >
-            <SidePanel stage={stage} {...side} />
-          </motion.div>
-        </AnimatePresence>
       </div>
     </div>
   );

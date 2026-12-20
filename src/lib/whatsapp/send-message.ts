@@ -35,6 +35,7 @@ import {
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
+import { sendText as webSendText } from '@/lib/whatsapp/web-client';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   phoneVariants,
@@ -273,7 +274,53 @@ export async function sendMessageToConversation(
     );
   }
 
-  const accessToken = decrypt(config.access_token);
+  const provider = config.provider || 'meta';
+
+  // whatsapp-web.js path: only plain text is supported in this slice.
+  // Templates, media and interactive messages require the Meta Cloud API.
+  if (provider === 'whatsapp_web') {
+    if (messageType !== 'text') {
+      throw new SendMessageError(
+        'unsupported_type',
+        'This message type is not supported on the WhatsApp Web provider yet.',
+        400
+      );
+    }
+    const waMessageId = await webSendText(accountId, sendTarget, contentText!);
+    if (!waMessageId) {
+      throw new SendMessageError('meta_error', 'Failed to send via WhatsApp Web.', 502);
+    }
+    // Persist and return (reuse the tail logic below by jumping to it).
+    // We'll handle persistence here for the web path.
+    const { data: messageRecord, error: msgError } = await db
+      .from('messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_type: 'agent',
+        sender_id: senderId ?? null,
+        content_type: 'text',
+        content_text: contentText ?? null,
+        message_id: waMessageId,
+        status: 'sent',
+        reply_to_message_id: replyToMessageId || null,
+      })
+      .select()
+      .single();
+    if (msgError) {
+      throw new SendMessageError('db_error', `Message sent but failed to save: ${msgError.message}`, 500);
+    }
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: contentText ?? '[text]',
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', conversationId);
+    return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
+  }
+
+  const accessToken = decrypt(config.access_token as string);
 
   // Self-heal legacy CBC ciphertexts. Fire-and-forget; idempotent.
   if (isLegacyFormat(config.access_token)) {

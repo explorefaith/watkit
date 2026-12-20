@@ -83,6 +83,9 @@ const nextConfig: NextConfig = {
   },
   // Stop `next dev` from overwriting the repo's hand-written AGENTS.md.
   agentRules: false,
+  // whatsapp-web.js pulls in puppeteer/unzipper which must not be
+  // bundled by Next.js – keep them as external server packages.
+  serverExternalPackages: ['whatsapp-web.js', 'puppeteer', 'qrcode'],
 
   /**
    * Cross-origin dev access (Next.js 16).

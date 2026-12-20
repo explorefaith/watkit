@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,9 @@ export interface TemplateSendValues {
 interface TemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (template: MessageTemplate, values: TemplateSendValues) => void;
+  onSelect: (template: MessageTemplate, values: TemplateSendValues) => void | boolean | Promise<void | boolean>;
+  errorMessage?: string | null;
+  pendingLabel?: string;
 }
 
 function renderBodyPreview(body: string, params: string[]): string {
@@ -84,8 +87,16 @@ export function TemplatePicker({
   open,
   onOpenChange,
   onSelect,
+  errorMessage,
+  pendingLabel,
 }: TemplatePickerProps) {
   const t = useTranslations("Inbox.templatePicker");
+  const { accountId } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const submittingRef = useRef(false);
+  const generationRef = useRef(0);
 
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,70 +106,131 @@ export function TemplatePicker({
   const [buttonParams, setButtonParams] = useState<Record<number, string>>({});
 
   useEffect(() => {
+    generationRef.current += 1;
+    submittingRef.current = false;
+    setSubmitting(false);
+    setSubmitError(null);
+    if (!open) {
+      setSelected(null);
+      setParams([]);
+      setHeaderText("");
+      setButtonParams({});
+    }
+    return () => { generationRef.current += 1; };
+  }, [open, accountId]);
+
+  useEffect(() => {
     if (!open) return;
 
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      setLoadError(false);
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
 
-      if (!user) {
+        if (!user || !accountId) {
+          if (!cancelled) {
+            setTemplates([]);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // Scope by RLS (message_templates_select → is_account_member), NOT by
+        // user_id. Templates are account-owned, so filtering on the caller's
+        // user_id hid templates that a teammate created — leaving them unable
+        // to send approved templates in a shared account.
+        const { data, error } = await supabase
+          .from('message_templates')
+          .select('*')
+          .eq('account_id', accountId)
+          .eq('status', 'APPROVED')
+          .order('created_at', { ascending: false });
+
+        if (cancelled) return;
+        if (error) {
+          setLoadError(true);
+          setTemplates([]);
+        } else {
+          // Media-header templates (image/video/document) created outside
+          // WatKit have no reusable send-time media URL — Meta requires the
+          // media component on every send, so listing them guarantees a
+          // send-time failure. Hide them instead.
+          const sendable = ((data as MessageTemplate[]) ?? []).filter(
+            (t) =>
+              !(
+                t.header_type &&
+                t.header_type !== 'text' &&
+                !t.header_media_url
+              )
+          );
+          setTemplates(sendable);
+        }
+        setLoading(false);
+      } catch {
         if (!cancelled) {
           setTemplates([]);
+          setLoadError(true);
           setLoading(false);
         }
-        return;
       }
-
-      // Scope by RLS (message_templates_select → is_account_member), NOT by
-      // user_id. Templates are account-owned, so filtering on the caller's
-      // user_id hid templates that a teammate created — leaving them unable
-      // to send approved templates in a shared account.
-      const { data, error } = await supabase
-        .from("message_templates")
-        .select("*")
-        .eq("status", "APPROVED")
-        .order("created_at", { ascending: false });
-
-      if (cancelled) return;
-      if (error) {
-        console.error("Failed to fetch templates:", error);
-        setTemplates([]);
-      } else {
-        setTemplates((data as MessageTemplate[]) ?? []);
-      }
-      setLoading(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, accountId]);
 
   function resetSelection() {
+    setSubmitError(null);
     setSelected(null);
     setParams([]);
-    setHeaderText("");
+    setHeaderText('');
     setButtonParams({});
   }
 
   function handleOpenChange(next: boolean) {
+    if (submittingRef.current) return;
     if (!next) resetSelection();
     onOpenChange(next);
   }
 
+  async function submit(template: MessageTemplate, values: TemplateSendValues) {
+    if (submittingRef.current) return;
+    const generation = generationRef.current;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await onSelect(template, values);
+      if (generation === generationRef.current && result !== false) {
+        resetSelection();
+        onOpenChange(false);
+      }
+    } catch {
+      if (generation === generationRef.current) setSubmitError(t('sendFailed'));
+    } finally {
+      if (generation === generationRef.current) {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    }
+  }
+
   function pickTemplate(template: MessageTemplate) {
+    if (submittingRef.current) return;
+    setSubmitError(null);
     const slots = collectVariableSlots(template);
     const noInputsNeeded =
       slots.bodyVars.length === 0 &&
       slots.headerVar === null &&
       slots.urlButtonSlots.length === 0;
     if (noInputsNeeded) {
-      onSelect(template, { body: [] });
-      handleOpenChange(false);
+      void submit(template, { body: [] });
       return;
     }
     setSelected(template);
@@ -176,8 +248,7 @@ export function TemplatePicker({
         Object.entries(buttonParams).map(([k, v]) => [Number(k), v.trim()]),
       );
     }
-    onSelect(selected, values);
-    handleOpenChange(false);
+    void submit(selected, values);
   }
 
   const slots = useMemo(
@@ -195,7 +266,7 @@ export function TemplatePicker({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="border-border bg-popover sm:max-w-lg">
+      <DialogContent className="border-border bg-popover sm:max-w-lg" showCloseButton={!submitting}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-popover-foreground">
             <LayoutTemplate className="h-4 w-4 text-primary" />
@@ -214,6 +285,8 @@ export function TemplatePicker({
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
               </div>
+            ) : loadError ? (
+              <p role="alert" className="p-3 text-sm text-destructive">{t("loadFailed")}</p>
             ) : templates.length === 0 ? (
               <div className="rounded-md border border-border bg-background/50 p-6 text-center">
                 <p className="text-sm text-popover-foreground">{t("noApprovedTemplates")}</p>
@@ -227,6 +300,7 @@ export function TemplatePicker({
                   key={t.id}
                   type="button"
                   onClick={() => pickTemplate(t)}
+                  disabled={submitting}
                   className="w-full rounded-md border border-border bg-background/50 p-3 text-left transition-colors hover:border-primary/40 hover:bg-popover"
                 >
                   <div className="flex items-start gap-2">
@@ -274,6 +348,7 @@ export function TemplatePicker({
                 </Label>
                 <Input
                   value={headerText}
+                  disabled={submitting}
                   onChange={(e) => setHeaderText(e.target.value)}
                   placeholder={t("headerValuePlaceholder")}
                   className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
@@ -285,6 +360,7 @@ export function TemplatePicker({
                 <Label className="text-xs text-popover-foreground">{t("bodyVarLabel", { var: `{{${v}}}` })}</Label>
                 <Input
                   value={params[i] ?? ""}
+                  disabled={submitting}
                   onChange={(e) => {
                     const next = [...params];
                     next[i] = e.target.value;
@@ -302,6 +378,7 @@ export function TemplatePicker({
                 </Label>
                 <Input
                   value={buttonParams[slot.index] ?? ""}
+                  disabled={submitting}
                   onChange={(e) =>
                     setButtonParams((prev) => ({
                       ...prev,
@@ -319,19 +396,24 @@ export function TemplatePicker({
           </div>
         )}
 
+        {(errorMessage || submitError) && (
+          <p role="alert" className="text-sm text-destructive">{errorMessage || submitError}</p>
+        )}
+        {submitting && <p role="status" className="text-sm text-muted-foreground">{pendingLabel || t("sending")}</p>}
         <DialogFooter className="gap-2">
           {selected ? (
             <>
               <Button
                 variant="outline"
                 onClick={resetSelection}
+                disabled={submitting}
                 className="border-border text-popover-foreground hover:bg-muted"
               >
                 <ArrowLeft className="h-4 w-4" />
                 {t("back")}
               </Button>
               <Button
-                disabled={!canConfirm}
+                disabled={!canConfirm || submitting}
                 onClick={confirm}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
@@ -342,6 +424,7 @@ export function TemplatePicker({
             <Button
               variant="outline"
               onClick={() => handleOpenChange(false)}
+              disabled={submitting}
               className="border-border text-popover-foreground hover:bg-muted"
             >
               {t("cancel")}

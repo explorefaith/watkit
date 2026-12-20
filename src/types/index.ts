@@ -297,9 +297,11 @@ export interface MessageReaction {
 export interface WhatsAppConfig {
   id: string;
   user_id: string;
+  /** 'meta' (default) for official Cloud API, 'whatsapp_web' for QR login. */
+  provider?: 'meta' | 'whatsapp_web';
   phone_number_id: string;
   waba_id?: string;
-  access_token: string;
+  access_token?: string;
   verify_token?: string;
   status: 'connected' | 'disconnected';
   connected_at?: string;

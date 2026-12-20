@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
 import {
   CONVERSATION_SELECT,
   matchesContactFilters,
@@ -10,7 +11,8 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Plus, Search, ChevronDown, X } from "lucide-react";
+import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
 import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
@@ -55,6 +57,8 @@ export function ConversationList({
   initialFilter = "all",
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
+  const newT = useTranslations("Inbox.newConversation");
+  const { canSendMessages } = useAuth();
   
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
     { label: t("filterAll"), value: "all" },
@@ -69,6 +73,12 @@ export function ConversationList({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
+  const [newOpen, setNewOpen] = useState(false);
+  const [startedConversationId, setStartedConversationId] = useState<string | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  });
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -124,7 +134,15 @@ export function ConversationList({
         return;
       }
 
-      onConversationsLoadedRef.current(normalizeConversations(data ?? []));
+      const loaded = normalizeConversations(data ?? []);
+      onConversationsLoadedRef.current(loaded);
+      if (startedConversationId) {
+        const started = loaded.find((conv) => conv.id === startedConversationId);
+        if (started) {
+          onSelectRef.current(started);
+          setStartedConversationId(null);
+        }
+      }
       setLoading(false);
     })();
 
@@ -134,7 +152,7 @@ export function ConversationList({
     // `resyncToken` is included so the parent can force a refetch when
     // the realtime channel reconnects or the tab regains focus — catches
     // up on any events sent while the WS was disconnected or throttled.
-  }, [resyncToken]);
+  }, [resyncToken, startedConversationId]);
 
   // Tag definitions for the filter picker — loaded once so labels/colours
   // stay stable regardless of which conversations happen to be loaded.
@@ -241,6 +259,18 @@ export function ConversationList({
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
+          {canSendMessages && (
+            <button
+              type="button"
+              onClick={() => setNewOpen(true)}
+              aria-label={newT("newBtn")}
+              title={newT("newBtn")}
+              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft"
+            >
+              <Plus className="h-3.5" />
+              {newT("newBtn")}
+            </button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
                 {activeFilter?.label ?? t("filterAll")}
@@ -423,6 +453,19 @@ export function ConversationList({
           </div>
         )}
       </ScrollArea>
+      {canSendMessages && (
+        <NewConversationDialog
+          open={newOpen}
+          onOpenChange={setNewOpen}
+          onStarted={(id) => {
+            setSearch("");
+            setFilter("all");
+            setSelectedTagIds([]);
+            setSelectedCompany(null);
+            setStartedConversationId(id);
+          }}
+        />
+      )}
     </div>
   );
 }

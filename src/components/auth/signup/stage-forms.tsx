@@ -17,7 +17,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
 import {
   AtSign,
   CalendarDays,
@@ -30,7 +30,6 @@ import { DUR, EASE } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -38,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordInput, PasswordStrengthMeter } from "@/components/auth/password-input";
 import {
   COUNTRIES,
@@ -49,30 +49,33 @@ import {
 
 // ---------------------------------------------------------------------------
 // Shared motion primitives — the stagger items inside a stage.
-// Variants are propagated from the shell's keyed step container, so
-// these inherit "enter" → "center" automatically and ride the same
-// direction-aware transition as everything else.
+// Delays are explicit per item (heading 0, subtext 1, fields 2…) —
+// deterministic through any DOM nesting, unlike context-based stagger.
 // ---------------------------------------------------------------------------
 
-const itemVariants = {
-  enter: { opacity: 0, y: 16 },
-  center: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
-};
-
-/** The wizard's per-stage heading/subtext use the same rhythm. */
-export { itemVariants };
+export function itemVariants(i = 0) {
+  return {
+    enter: { opacity: 0, y: 16 },
+    center: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.45,
+        ease: EASE,
+        delay: DUR.staggerDelay + i * DUR.stagger,
+      },
+    },
+  };
+}
 
 export function MotionItem({
+  i = 0,
   className,
   children,
   ...rest
-}: {
-  className?: string;
-  children?: React.ReactNode;
-  [key: string]: unknown;
-}) {
+}: HTMLMotionProps<"div"> & { i?: number }) {
   return (
-    <motion.div variants={itemVariants} className={className} {...rest}>
+    <motion.div variants={itemVariants(i)} className={className} {...rest}>
       {children}
     </motion.div>
   );
@@ -126,15 +129,8 @@ export function Banner({
 }
 
 // The whole form block shakes only when a continue is blocked —
-// never on mount, never on exit.
-const shakeVariants = {
-  still: { x: 0 },
-  shake: {
-    x: [0, -10, 10, -6, 6, 0],
-    transition: { duration: 0.45, ease: "easeOut" as const },
-  },
-};
-
+// never on mount, never on exit. Pure CSS (see .animate-shake in
+// globals.css) so it never fights the framer variants around it.
 export function ShakeBox({
   shaking,
   children,
@@ -143,13 +139,9 @@ export function ShakeBox({
   children: React.ReactNode;
 }) {
   return (
-    <motion.div
-      variants={shakeVariants}
-      animate={shaking ? "shake" : "still"}
-      className="flex flex-col gap-5"
-    >
+    <div className={cn("flex flex-col gap-5", shaking && "animate-shake")}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -191,7 +183,7 @@ function NameStage({
 
   return (
     <>
-      <MotionItem className="group grid gap-4 sm:grid-cols-2">
+      <MotionItem i={2} className="group grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <FieldLabel htmlFor="firstName">{t("firstName")} *</FieldLabel>
           <div className="relative">
@@ -222,7 +214,10 @@ function NameStage({
       </MotionItem>
 
       {/* The name takes human form — serif signature updates live. */}
-      <MotionItem className="rounded-2xl border border-primary/15 bg-primary-soft/40 px-5 py-4">
+      <MotionItem
+        i={3}
+        className="rounded-2xl border border-primary/15 bg-primary-soft/40 px-5 py-4"
+      >
         <p className="text-xs font-medium text-muted-foreground">
           {t("signatureLabel")}
         </p>
@@ -230,18 +225,17 @@ function NameStage({
           className="mt-1.5 min-h-7 font-heading text-xl text-foreground"
           aria-live="polite"
         >
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={fullName || "empty"}
-              initial={{ opacity: 0, y: 6, filter: "blur(2px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -6, filter: "blur(2px)" }}
-              transition={{ duration: DUR.pop - 0.05, ease: EASE }}
-              className="block truncate italic"
-            >
-              {fullName || "—"}
-            </motion.span>
-          </AnimatePresence>
+          {/* Keyed remount — the new name fades up; no exit choreography
+              to keep in step with fast typing. */}
+          <motion.span
+            key={fullName || "empty"}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR.pop - 0.1, ease: EASE }}
+            className="block truncate italic"
+          >
+            {fullName || "—"}
+          </motion.span>
         </p>
       </MotionItem>
     </>
@@ -274,7 +268,7 @@ function UsernameStage({
 
   return (
     <>
-      <MotionItem className="group flex flex-col gap-2">
+      <MotionItem i={2} className="group flex flex-col gap-2">
         <FieldLabel htmlFor="username">{t("username")} *</FieldLabel>
         <div className="relative">
           <AtSign className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-primary/70" />
@@ -302,7 +296,7 @@ function UsernameStage({
       </MotionItem>
 
       {suggestions.length > 0 && (
-        <MotionItem className="flex flex-wrap items-center gap-2">
+        <MotionItem i={3} className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">
             {t("suggestions")}
           </span>
@@ -346,7 +340,7 @@ function AboutStage({
 
   return (
     <>
-      <MotionItem className="group flex flex-col gap-2">
+      <MotionItem i={2} className="group flex flex-col gap-2">
         <FieldLabel htmlFor="dob">{t("dob")} *</FieldLabel>
         <div className="relative">
           <CalendarDays className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -364,7 +358,7 @@ function AboutStage({
         <FieldError message={stageError} />
       </MotionItem>
 
-      <MotionItem className="flex flex-col gap-2">
+      <MotionItem i={3} className="flex flex-col gap-2">
         <Label className="transition-all duration-200">{t("gender")}</Label>
         <div
           role="radiogroup"
@@ -406,12 +400,12 @@ function EmailStage({
   set: <K extends keyof WizardData>(key: K, value: WizardData[K]) => void;
   stageError: string | null;
 }) {
-  const t = useTranslations("SignupWizard");
+  const t = useTranslations("SignupPage");
   const valid = EMAIL_RE.test(data.email);
 
   return (
-    <MotionItem className="group flex flex-col gap-3">
-      <FieldLabel htmlFor="email">Email *</FieldLabel>
+    <MotionItem i={2} className="group flex flex-col gap-3">
+      <FieldLabel htmlFor="email">{t("emailLabel")} *</FieldLabel>
       <div className="relative">
         <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-primary/70" />
         <Input
@@ -444,11 +438,12 @@ function PasswordStage({
   set: <K extends keyof WizardData>(key: K, value: WizardData[K]) => void;
 }) {
   const t = useTranslations("SignupWizard");
+  const labels = useTranslations("SignupPage");
 
   return (
     <>
-      <MotionItem className="group flex flex-col gap-2">
-        <FieldLabel htmlFor="password">Password *</FieldLabel>
+      <MotionItem i={2} className="group flex flex-col gap-2">
+        <FieldLabel htmlFor="password">{labels("passwordLabel")} *</FieldLabel>
         <PasswordInput
           id="password"
           value={data.password}
@@ -466,9 +461,9 @@ function PasswordStage({
           }
         />
       </MotionItem>
-      <MotionItem className="group flex flex-col gap-2">
+      <MotionItem i={3} className="group flex flex-col gap-2">
         <FieldLabel htmlFor="confirmPassword">
-          Confirm password *
+          {labels("confirmPasswordLabel")} *
         </FieldLabel>
         <div className="relative">
           <PasswordInput
@@ -508,7 +503,6 @@ function OtpStage({
   data,
   otp,
   otpCount,
-  otpBusy,
   otpCountdown,
   otpVerified,
   stageError,
@@ -521,7 +515,6 @@ function OtpStage({
   data: WizardData;
   otp: string[];
   otpCount: number;
-  otpBusy: boolean;
   otpCountdown: number;
   otpVerified: boolean;
   stageError: string | null;
@@ -535,17 +528,18 @@ function OtpStage({
 
   return (
     <>
-      <MotionItem className="text-sm text-muted-foreground">
+      <MotionItem i={2} className="text-sm text-muted-foreground">
         {t("otpLabel")} —{" "}
         <span className="font-medium text-foreground">{data.email}</span>
       </MotionItem>
 
       <MotionItem
+        i={3}
         className="flex gap-2"
         role="group"
         aria-label={t("otpLabel")}
       >
-        {Array.from({ length: Math.max(otpCount, otp.length) }).map((_, i) => {
+        {Array.from({ length: otpCount }).map((_, i) => {
           const filled = Boolean(otp[i]);
           return (
             <input
@@ -555,6 +549,7 @@ function OtpStage({
               }}
               value={otp[i] ?? ""}
               onChange={(e) => onOtpChange(i, e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
               onKeyDown={(e) => onOtpKeyDown(i, e)}
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -571,7 +566,7 @@ function OtpStage({
         })}
       </MotionItem>
 
-      <MotionItem className="-mt-1">
+      <MotionItem i={4} className="-mt-1">
         <FieldError message={stageError} />
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground">
@@ -613,7 +608,10 @@ function WhatsAppStage({
   const t = useTranslations("SignupWizard");
 
   return (
-    <MotionItem className="rounded-2xl border border-border bg-card-2/60 p-4 sm:p-5">
+    <MotionItem
+      i={2}
+      className="rounded-2xl border border-border bg-card-2/60 p-4 sm:p-5"
+    >
       <div className="flex items-center justify-between">
         <Label htmlFor="whatsapp" className="text-foreground">
           {t("whatsapp")}
@@ -701,7 +699,7 @@ function FinishStage({
 
   return (
     <>
-      <MotionItem className="flex items-center gap-4">
+      <MotionItem i={2} className="flex items-center gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/20 bg-primary-soft text-lg font-semibold text-primary">
           {data.avatarPreview ? (
             // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
@@ -732,14 +730,14 @@ function FinishStage({
         </div>
       </MotionItem>
 
-      <MotionItem className="grid grid-cols-2 gap-3">
+      <MotionItem i={3} className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
           <Label className="text-muted-foreground">{t("country")}</Label>
           <Select
             value={data.country || undefined}
             onValueChange={(v) => set("country", v ?? "")}
           >
-            <SelectTrigger className="h-11 rounded-xl border-input bg-card text-foreground">
+            <SelectTrigger className="h-11 w-full rounded-xl border-input bg-card text-foreground">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
@@ -757,7 +755,7 @@ function FinishStage({
             value={data.language || undefined}
             onValueChange={(v) => set("language", v ?? "")}
           >
-            <SelectTrigger className="h-11 rounded-xl border-input bg-card text-foreground">
+            <SelectTrigger className="h-11 w-full rounded-xl border-input bg-card text-foreground">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
@@ -771,20 +769,25 @@ function FinishStage({
         </div>
       </MotionItem>
 
-      <MotionItem>
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
-          <input
-            type="checkbox"
+      <MotionItem i={4}>
+        <label
+          htmlFor="emailUpdates"
+          className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
+        >
+          <Checkbox
+            id="emailUpdates"
             checked={data.emailUpdates}
-            onChange={(e) => set("emailUpdates", e.target.checked)}
-            className="size-4 rounded border-input accent-[var(--primary)]"
+            onCheckedChange={(checked) => set("emailUpdates", checked === true)}
           />
           {t("prefUpdates")}
         </label>
       </MotionItem>
 
       {/* Review — a checklist, every row signed off with a tick. */}
-      <MotionItem className="rounded-2xl border border-border bg-card p-4">
+      <MotionItem
+        i={5}
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="font-heading text-sm font-semibold text-foreground">
           {t("reviewTitle")}
         </h2>
@@ -808,7 +811,7 @@ function FinishStage({
       </MotionItem>
 
       {saveError && (
-        <MotionItem>
+        <MotionItem i={6}>
           <Banner tone="error">{saveError}</Banner>
         </MotionItem>
       )}
@@ -829,7 +832,6 @@ export interface StageFormProps {
   // OTP-stage only
   otp: string[];
   otpCount: number;
-  otpBusy: boolean;
   otpCountdown: number;
   otpVerified: boolean;
   resent: boolean;
@@ -860,7 +862,6 @@ export function StageForm({
           data={props.data}
           otp={props.otp}
           otpCount={props.otpCount}
-          otpBusy={props.otpBusy}
           otpCountdown={props.otpCountdown}
           otpVerified={props.otpVerified}
           stageError={props.stageError}
